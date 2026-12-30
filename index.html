@@ -127,6 +127,17 @@ table.fin td.p small{display:block;font-weight:600;color:var(--ink-2);font-famil
 table.fin input{background:#fff;padding:7px 9px}
 .tot{text-align:right;font-family:Montserrat;font-weight:800;color:var(--blue-d);margin-top:10px}
 /* sonhos */
+.mapa{margin-bottom:22px}
+.mapa img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 6px 20px rgba(20,40,80,.15);cursor:zoom-in}
+.mapa .acts{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.mapa .acts button,.mapa .vazio button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;font-size:12.5px;color:var(--blue-d)}
+.mapa .vazio{border:2px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;color:var(--ink-2)}
+.mapa .vazio button{background:var(--blue);border-color:var(--blue);color:#fff;margin-top:10px}
+#mapaZoom{position:fixed;inset:0;background:rgba(10,16,30,.92);z-index:999;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#mapaZoom.on{display:block}
+#mapaZoom img{display:block;width:auto;max-width:none;height:100vh;min-width:100vw;object-fit:contain;margin:0 auto}
+@media (orientation:portrait){#mapaZoom img{height:auto;width:240vw;min-width:0}}
+#mapaZoom .fechar{position:fixed;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font-size:22px;font-weight:800;color:var(--ink)}
 .dreams{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
 .dream{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;position:relative}
 .dream .img{aspect-ratio:4/3;background:var(--soft) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px;color:#fff}
@@ -252,6 +263,8 @@ table.fin input{background:#fff;padding:7px 9px}
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="mapaIn" accept="image/*" hidden>
+<div id="mapaZoom"><button class="fechar" aria-label="Fechar">×</button><img alt="Meu mapa dos sonhos 2027"></div>
 
 <script>
 (function(){
@@ -553,7 +566,9 @@ function finTotal(){let t=0;['c','m','l'].forEach(k=>{for(let i=1;i<=4;i++)t+=pa
 
 page({id:'sonhos',grp:'2027 · Sonhar e Projetar',toc:'Capítulo 5',title:'Quadro dos Sonhos',doc:'sonhos',render(){
  const items=(g('sonhos','items')||[]);const bgs=['#1159C4','#4FA8E0','#2C5E9E','#7FC4EC','#8E7CC3','#43A047'];
- return sheet(h2('Quadro dos sonhos')+`<div class="intro"><p>Monte aqui o seu painel de visão para 2027: imagens e palavras que representam o que você quer viver. Toque em <b>+ adicionar</b> para colocar uma foto do seu dispositivo, e escreva embaixo o que ela significa.</p></div>
+ const mp=g('mapa','src');
+ const mapa=`<div class="mapa">${mp?`<img src="${mp}" alt="Meu mapa dos sonhos 2027" id="mapaImg"><div class="acts"><button id="mapaVer">Ver em tela cheia</button><button id="mapaTrocar">Trocar imagem</button><button id="mapaDel">Remover</button></div>`:`<div class="vazio"><b style="color:var(--ink)">Meu mapa dos sonhos</b><br>Coloque aqui a imagem do seu mapa dos sonhos pronto, para olhar todos os dias.<br><button id="mapaTrocar">Colocar meu mapa dos sonhos</button></div>`}</div>`;
+ return sheet(h2('Quadro dos sonhos')+mapa+`<div class="intro"><p>Monte aqui o seu painel de visão para 2027: imagens e palavras que representam o que você quer viver. Toque em <b>+ adicionar</b> para colocar uma foto do seu dispositivo, e escreva embaixo o que ela significa.</p></div>
  <div class="dreams">${items.map((it,i)=>{const img=g('img-'+it.id,'src');return `<div class="dream"><div class="img" style="${img?`background-image:url('${img}')`:`background:${bgs[i%bgs.length]}`}">${img?'':'✦'}</div><input type="text" data-dream="${it.id}" value="${esc(it.t||'')}" placeholder="O que esse sonho significa?"><button class="x" data-deldream="${it.id}" title="Remover">×</button></div>`}).join('')}
  <button class="dream add" id="addDream"><span style="font-size:30px;color:var(--blue)">+</span><b style="color:var(--blue)">adicionar sonho</b><span style="font-size:12px">com foto (opcional)</span></button></div>`)}});
 
@@ -695,6 +710,9 @@ pageEl.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)r
  if(b.dataset.lck!==undefined){const a=g('listas',LTAB.t)||[];a[+b.dataset.lck].d=!a[+b.dataset.lck].d;setv('listas',LTAB.t,a);rerender();return}
  if(b.dataset.lrate!==undefined){const a=g('listas',LTAB.t)||[];const it=a[+b.dataset.lrate],v=+b.dataset.v;it.r=it.r===v?0:v;setv('listas',LTAB.t,a);rerender();return}
  if(b.dataset.ldel!==undefined){const a=g('listas',LTAB.t)||[];a.splice(+b.dataset.ldel,1);setv('listas',LTAB.t,a);rerender();return}
+ if(b.id==='mapaTrocar'){$('#mapaIn').value='';$('#mapaIn').click();return}
+ if(b.id==='mapaVer'){abrirMapa();return}
+ if(b.id==='mapaDel'){ask('Remover o mapa dos sonhos?','',[['Remover',()=>{setv('mapa','src',null);rerender()}],['Cancelar',null]]);return}
  if(b.id==='addDream'){$('#fileIn').value='';ask('Novo sonho',`<p style="margin:0 0 12px;color:var(--ink-2)">Quer colocar uma foto?</p>`,[['Escolher foto',()=>$('#fileIn').click()],['Só texto',()=>addDream(null)]]);return}
  if(b.dataset.deldream){const id=b.dataset.deldream;ask('Remover este sonho?','',[['Remover',()=>{const items=(g('sonhos','items')||[]).filter(x=>x.id!==id);setv('sonhos','items',items);if(S['img-'+id]){S['img-'+id]=null;markDirty('img-'+id)}rerender()}],['Cancelar',null]]);return}
  const act=b.dataset.act;if(!act)return;
@@ -715,6 +733,10 @@ function ask(title,body,btns,keepOpen){const mb=$('#modalBox');mb.innerHTML=`<h3
  mb.querySelectorAll('[data-mi]').forEach(x=>x.onclick=()=>{const fn=btns[+x.dataset.mi][1];$('#modal').classList.remove('on');if(fn)fn()})}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')});
 function addDream(src){const id='s'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);const items=(g('sonhos','items')||[]).slice();items.push({id,t:''});if(src){S['img-'+id]={src};markDirty('img-'+id)}setv('sonhos','items',items);rerender();setTimeout(()=>{const x=document.querySelector(`[data-dream="${id}"]`);if(x)x.focus()},50)}
+function abrirMapa(){const src=g('mapa','src');if(!src)return;const z=$('#mapaZoom');z.querySelector('img').src=src;z.classList.add('on')}
+$('#mapaZoom').addEventListener('click',()=>$('#mapaZoom').classList.remove('on'));
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='mapaImg')abrirMapa()});
+$('#mapaIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=1800,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);setv('mapa','src',c.toDataURL('image/jpeg',.82));rerender();toast('Mapa dos sonhos salvo ✨')};img.onerror=()=>toast('Não consegui abrir essa imagem.');img.src=r.result};r.readAsDataURL(f)});
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=720,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);addDream(c.toDataURL('image/jpeg',.78))};img.onerror=()=>toast('Não consegui abrir essa imagem.');img.src=r.result};r.readAsDataURL(f)});
 
 /* ============ backup download ============ */
