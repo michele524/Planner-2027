@@ -109,6 +109,19 @@ textarea:focus,input:focus{border-color:var(--blue-l);background-color:#fff}
 .pager a small{display:block;color:var(--ink-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
 .pager a b{font-family:Montserrat;color:var(--blue)}
 .pager a.nx{text-align:right}
+/* roda da vida */
+.rv{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;align-items:start}
+@media (max-width:860px){.rv{grid-template-columns:1fr}}
+.rv .grp{font-family:Montserrat;font-weight:800;font-size:11px;letter-spacing:.14em;margin:16px 0 6px}
+.rv .item{padding:8px 0;border-bottom:1px solid var(--line)}
+.rv .item .t{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+.rv .item .t span{font-family:Montserrat;font-weight:800;font-size:12px;color:var(--ink-2)}
+.rv .item label{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2)}
+.rv .item input{width:100%}
+.rv .side{position:sticky;top:16px}
+.rv .foco{margin-top:12px;background:var(--mist);border-radius:12px;padding:12px 14px;font-size:13px}
+.rv .foco b{color:var(--blue-d)}
+.rv .leg{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:var(--ink-2);margin-top:4px}
 /* roda */
 .roda{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:center}
 @media (max-width:800px){.roda{grid-template-columns:1fr}}
@@ -524,6 +537,30 @@ function focusPick(){const v=g('sonhar','s1foco');let h=`<div class="q"><div cla
   for(let i=1;i<=3;i++){const t=g('sonhar','s1_'+i)||('Objetivo '+i);h+=`<button type="button" data-pick="s1foco" data-v="${i}" class="${v==i?'on':''}">★ ${esc(t.length>40?t.slice(0,40)+'…':t)}</button>`}
   return h+'</div><div class="hint" style="margin-top:8px">As perguntas 2 a 17 abaixo se referem a este objetivo foco.</div></div>'}
 
+const RV=[
+ ['PESSOAL','#1159C4',['Saúde e disposição','Desenvolvimento intelectual','Equilíbrio emocional']],
+ ['PROFISSIONAL','#43A047',['Realização e propósito','Recursos financeiros','Contribuição social']],
+ ['RELACIONAMENTOS','#D81B60',['Família','Vida amorosa','Vida social']],
+ ['QUALIDADE DE VIDA','#FB8C00',['Criatividade, hobbies e diversão','Plenitude e felicidade','Espiritualidade']]];
+const RVA=[];RV.forEach(gp=>gp[2].forEach(n=>RVA.push([n,gp[1]])));
+function rvSVG(){const cx=180,cy=180,R=150,n=12;let s='';
+ const arc=(r,a0,a1)=>{const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);return `M${cx} ${cy}L${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z`};
+ for(let i=0;i<n;i++){const a0=-Math.PI/2+i*2*Math.PI/n,a1=a0+2*Math.PI/n,c=RVA[i][1],v=+(g('sonhar','rv_a'+(i+1))||0),m=+(g('sonhar','rv_m'+(i+1))||0);
+  s+=`<path d="${arc(R,a0,a1)}" fill="${c}" opacity=".07" stroke="#fff" stroke-width="2"/>`;
+  if(v>0)s+=`<path d="${arc(R*v/10,a0,a1)}" fill="${c}" opacity=".85" stroke="#fff" stroke-width="2"/>`;
+  if(m>0){const r=R*m/10,x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);s+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>`}
+  const am=(a0+a1)/2;s+=`<text x="${(cx+(R+13)*Math.cos(am)).toFixed(1)}" y="${(cy+(R+13)*Math.sin(am)+4).toFixed(1)}" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="11" fill="${c}">${i+1}</text>`}
+ for(let k=2;k<=10;k+=2)s+=`<circle cx="${cx}" cy="${cy}" r="${R*k/10}" fill="none" stroke="#C9D2DE" stroke-width="${k===10?1.4:.6}" stroke-dasharray="${k===10?'':'2 3'}"/>`;
+ const vals=RVA.map((_,i)=>+(g('sonhar','rv_a'+(i+1))||0)),cnt=vals.filter(v=>v>0).length,avg=cnt?(vals.reduce((a,b)=>a+b,0)/cnt).toFixed(1):'–';
+ s+=`<circle cx="${cx}" cy="${cy}" r="28" fill="#fff"/><text x="${cx}" y="${cy+3}" text-anchor="middle" font-family="Montserrat" font-weight="900" font-size="18" fill="#1159C4">${avg}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="8.5" fill="#5B6472">média hoje</text>`;
+ return `<svg viewBox="-16 -16 392 392" width="100%">${s}</svg>`}
+function rvFoco(){const gaps=RVA.map((a,i)=>{const v=+(g('sonhar','rv_a'+(i+1))||0),m=+(g('sonhar','rv_m'+(i+1))||0);return {n:a[0],gap:m-v,v,m}}).filter(x=>x.m>0&&x.gap>0).sort((a,b)=>b.gap-a.gap).slice(0,3);
+ return gaps.length?`<b>Seus focos para 2027</b> (maior distância entre hoje e a meta):<br>${gaps.map(x=>`• ${x.n}: ${x.v} → ${x.m}`).join('<br>')}`:'Dê a nota de hoje e a meta de cada área para ver aqui onde focar em 2027.'}
+function rvRefresh(){const b=$('#rvBox');if(b)b.innerHTML=rvSVG();const f=$('#rvFoco');if(f)f.innerHTML=rvFoco()}
+page({id:'rodavida',grp:'2027 · Sonhar e Projetar',toc:'Capítulo 5',title:'Roda da Vida',doc:'sonhar',render(){let k=0;
+ return sheet(h2('Roda da Vida')+`<div class="intro"><p>A Roda da Vida mostra, num olhar só, como está cada área da sua vida. Para cada uma, dê uma nota de 0 a 10 para <b>como está hoje</b> e outra para <b>onde você quer chegar em 2027</b>. As áreas com maior distância entre as duas notas são as que mais pedem a sua atenção, e ajudam a escolher seus sonhos e metas.</p><p>Refaça no meio do ano para ver o quanto a sua roda girou.</p></div>
+ <div class="rv"><div>${RV.map(gp=>`<div class="grp" style="color:${gp[1]}">${gp[0]}</div>`+gp[2].map(n=>{k++;const v=g('sonhar','rv_a'+k)||0,m=g('sonhar','rv_m'+k)||0;return `<div class="item"><div class="t">${k}. ${n}<span id="rvl${k}">hoje ${v} · meta ${m}</span></div><label>Hoje<input type="range" min="0" max="10" step="1" value="${v}" data-f="rv_a${k}" data-rv="${k}" style="accent-color:${gp[1]}"></label><label>Meta<input type="range" min="0" max="10" step="1" value="${m}" data-f="rv_m${k}" data-rv="${k}" style="accent-color:${gp[1]};opacity:.6"></label></div>`}).join('')).join('')}</div>
+ <div class="side"><div id="rvBox">${rvSVG()}</div><div class="leg"><span>■ hoje</span><span>- - - meta 2027</span></div><div class="foco" id="rvFoco">${rvFoco()}</div></div></div>`)}});
 page({id:'projecoes',grp:'2027 · Sonhar e Projetar',toc:'Capítulo 5',title:'Projeções para 2027',doc:'sonhar',render(){return sheet(
  h2('Projeções pessoais')+nlist('afp',' Afirmações positivas para 2027',3,{ph:'Eu sou… / Eu tenho… / Eu conquisto…'})+
  ta('s23',Q(23,'Qual o sonho de criança que você ainda não realizou, mas gostaria de realizar?'))+
@@ -691,6 +728,7 @@ let navT=null;function refreshNav(){clearTimeout(navT);navT=setTimeout(()=>{$('#
 const pageEl=$('#page');
 pageEl.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f){setv(D,t.dataset.f,t.value);if(t.tagName==='TEXTAREA')autosize(t);
+   if(t.dataset.rv){const k=t.dataset.rv;$('#rvl'+k).textContent='hoje '+(g('sonhar','rv_a'+k)||0)+' · meta '+(g('sonhar','rv_m'+k)||0);rvRefresh()}
    if(t.dataset.roda){$('#rv'+t.dataset.roda).textContent=t.value;$('#rodaBox').innerHTML=rodaSVG()}
    if(/^fin_/.test(t.dataset.f)&&$('#finTot'))$('#finTot').textContent=finTotal();
    refreshNav();return}
